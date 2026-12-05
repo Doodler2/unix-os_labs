@@ -3,101 +3,101 @@
 if [ -z "$1" ]; then
     echo "Ошибка: не указан исходный файл"
     echo "Использование: $0 <файл>"
-    exit 1 
+    exit 1  
 fi
 
-SOURCE="$1"
+SRC="$1"
 
-echo "Попытка сборки файла: $SOURCE"
+echo "Попытка сборки файла: $SRC"
 
-if [ ! -f "$SOURCE" ]; then
-    echo "Ошибка: файл '$SOURCE' не найден"
+if [ ! -f "$SRC" ]; then
+    echo "Ошибка: файл '$SRC' не найден"
     exit 2 
 fi
 
-echo "Анализ файла: $SOURCE"
+echo "Анализ файла: $SRC"
 
-OUTPUT=$(grep -i "^[[:space:]]*\(//\|/\*\|%\|#\)[[:space:]]*Output:" "$SOURCE" | head -1 | sed 's|.*Output:[[:space:]]*||')
+OUT=$(grep -i "^[[:space:]]*\(//\|/\*\|%\|#\)[[:space:]]*Output:" "$SRC" | head -1 | sed 's|.*Output:[[:space:]]*||')
 
-if [ -z "$OUTPUT" ]; then
-    echo "Ошибка: не найден комментарий 'Output:' в файле '$SOURCE'"
+if [ -z "$OUT" ]; then
+    echo "Ошибка: не найден комментарий 'Output:' в файле '$SRC'"
     echo "Добавьте комментарий: Output: имя_файла"
-    exit 3 
+    exit 3  
 fi
 
-echo "Найдено имя выходного файла: $OUTPUT"
+echo "Найдено имя выходного файла: $OUT"
 
-WORK_DIR=$(mktemp -d)
+TMP_DIR=$(mktemp -d)
 
-if [ ! -d "$WORK_DIR" ]; then
+if [ ! -d "$TMP_DIR" ]; then
     echo "Ошибка: не удалось создать временный каталог"
     exit 4 
 fi
 
 exit_handler() {
-  local rc=$?
-  trap - EXIT
-  rm -rf -- "$WORK_DIR"
-  exit $rc
+    local rc=$?
+    trap - EXIT
+    rm -rf -- "$TMP_DIR"
+    exit $rc
 }
 
 trap exit_handler EXIT INT TERM HUP QUIT PIPE
 
-echo "Создан временный каталог: $WORK_DIR"
+echo "Создан временный каталог: $TMP_DIR"
 
-SOURCE_DIR=$(cd "$(dirname "$SOURCE")" && pwd)
-SOURCE_NAME=$(basename "$SOURCE")
+SRC_DIR=$(cd "$(dirname "$SRC")" && pwd)
+SRC_NAME=$(basename "$SRC")
 
-echo "Исходный файл находится в: $SOURCE_DIR"
+echo "Исходный файл находится в: $SRC_DIR"
 
-cp "$SOURCE" "$WORK_DIR/"
+cp "$SRC" "$TMP_DIR/"
 
-cd "$WORK_DIR" || exit 4 
+cd "$TMP_DIR" || exit 4 
 
-EXTENSION=$(echo "$SOURCE_NAME" | sed 's|.*\.||')
+EXT="${SRC_NAME##*.}"
 
-echo "Определено расширение: .$EXTENSION"
+echo "Определено расширение: .$EXT"
 
-case "$EXTENSION" in
+case "$EXT" in
     c)
         echo "Компиляция C-программы..."
-        cc -o "$OUTPUT" "$SOURCE_NAME" 2> build.log
-        BUILD_RESULT=$?
+        cc -o "$OUT" "$SRC_NAME" 2> build.log
+        BUILD_RC=$?
         ;;
     cpp|cxx|cc)
         echo "Компиляция C++ программы..."
-        c++ -o "$OUTPUT" "$SOURCE_NAME" 2> build.log
-        BUILD_RESULT=$?
+        c++ -o "$OUT" "$SRC_NAME" 2> build.log
+        BUILD_RC=$?
         ;;
     tex)
         echo "Компиляция TeX-документа..."
-        pdflatex -interaction=nonstopmode -jobname="$OUTPUT" "$SOURCE_NAME" > build.log 2>&1
-        BUILD_RESULT=$?
-        case "$OUTPUT" in
+        pdflatex -interaction=nonstopmode -jobname="$OUT" "$SRC_NAME" > build.log 2>&1
+        BUILD_RC=$?
+        case "$OUT" in
             *.pdf) ;;
-            *) OUTPUT="$OUTPUT.pdf" ;;
+            *) OUT="$OUT.pdf" ;;
         esac
         ;;
     *)
-        echo "Ошибка: неизвестный тип файла '.$EXTENSION'"
+        echo "Ошибка: неизвестный тип файла '.$EXT'"
         echo "Поддерживаются: .c, .cpp, .cxx, .cc, .tex"
         exit 5 
         ;;
 esac
 
-if [ "$BUILD_RESULT" -ne 0 ]; then
-    echo "Ошибка: компиляция завершилась с кодом $BUILD_RESULT"
+if [ "$BUILD_RC" -ne 0 ]; then
+    echo "Ошибка: компиляция завершилась с кодом $BUILD_RC"
     echo "--- Лог сборки ---"
     cat build.log
     echo "------------------"
     exit 6 
 fi
 
-if [ ! -f "$OUTPUT" ]; then
-    echo "Ошибка: компилятор не создал выходной файл '$OUTPUT'"
+if [ ! -f "$OUT" ]; then
+    echo "Ошибка: компилятор не создал выходной файл '$OUT'"
     exit 7 
 fi
 
-cp "$OUTPUT" "$SOURCE_DIR/"
+cp "$OUT" "$SRC_DIR/"
 
-echo "Успешно! Файл '$OUTPUT' создан рядом с исходным файлом: $SOURCE_DIR/$OUTPUT"
+echo "Успешно! Файл '$OUT' создан рядом с исходным файлом: $SRC_DIR/$OUT"
