@@ -3,7 +3,7 @@
 if [ -z "$1" ]; then
     echo "Ошибка: не указан исходный файл"
     echo "Использование: $0 <файл>"
-    exit 1 # не указан файл в команде
+    exit 1 
 fi
 
 SOURCE="$1"
@@ -12,7 +12,7 @@ echo "Попытка сборки файла: $SOURCE"
 
 if [ ! -f "$SOURCE" ]; then
     echo "Ошибка: файл '$SOURCE' не найден"
-    exit 2 # файл не найден в аудитории
+    exit 2 
 fi
 
 echo "Анализ файла: $SOURCE"
@@ -22,7 +22,7 @@ OUTPUT=$(grep -i "^[[:space:]]*\(//\|/\*\|%\|#\)[[:space:]]*Output:" "$SOURCE" |
 if [ -z "$OUTPUT" ]; then
     echo "Ошибка: не найден комментарий 'Output:' в файле '$SOURCE'"
     echo "Добавьте комментарий: Output: имя_файла"
-    exit 3 # не найден комментарий output
+    exit 3 
 fi
 
 echo "Найдено имя выходного файла: $OUTPUT"
@@ -31,7 +31,7 @@ WORK_DIR=$(mktemp -d)
 
 if [ ! -d "$WORK_DIR" ]; then
     echo "Ошибка: не удалось создать временный каталог"
-    exit 4 # что-то с созданием временной дирректории
+    exit 4 
 fi
 
 exit_handler() {
@@ -52,7 +52,7 @@ echo "Исходный файл находится в: $SOURCE_DIR"
 
 cp "$SOURCE" "$WORK_DIR/"
 
-cd "$WORK_DIR" || exit 4 # что-то с созданием временной дирректории
+cd "$WORK_DIR" || exit 4 
 
 EXTENSION=$(echo "$SOURCE_NAME" | sed 's|.*\.||')
 
@@ -81,7 +81,7 @@ case "$EXTENSION" in
     *)
         echo "Ошибка: неизвестный тип файла '.$EXTENSION'"
         echo "Поддерживаются: .c, .cpp, .cxx, .cc, .tex"
-        exit 5 # неизвестный тип файла
+        exit 5 
         ;;
 esac
 
@@ -90,12 +90,12 @@ if [ "$BUILD_RESULT" -ne 0 ]; then
     echo "--- Лог сборки ---"
     cat build.log
     echo "------------------"
-    exit 6 # ошибка скомпилирования
+    exit 6 
 fi
 
 if [ ! -f "$OUTPUT" ]; then
     echo "Ошибка: компилятор не создал выходной файл '$OUTPUT'"
-    exit 7 # выходной файл не создан
+    exit 7 
 fi
 
 cp "$OUTPUT" "$SOURCE_DIR/"
